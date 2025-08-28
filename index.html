@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Sistema de Clank!</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body { font-family: Arial, sans-serif; background: #f5f5f5; padding: 10px; margin: 0; }
+    h1,h2{text-align:center;}
+    .section{border:1px solid #ccc;padding:10px;margin-top:10px;background:white;border-radius:8px;}
+    .cubes{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px;justify-content:center;}
+    .cube{width:32px;height:32px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;color:white;font-size:14px;}
+    .cube.red{background:red;} .cube.blue{background:blue;} .cube.green{background:green;} 
+    .cube.yellow{background:goldenrod;} .cube.black{background:black;} .cube.ghost{background:purple;}
+    button{margin:5px;padding:12px 16px;border:none;border-radius:6px;cursor:pointer;font-size:14px;font-weight:bold;}
+    button:hover{opacity:0.85;}
+    .btn-red{background:red;color:white;} .btn-blue{background:blue;color:white;} .btn-green{background:green;color:white;}
+    .btn-yellow{background:goldenrod;color:white;} .btn-black{background:black;color:white;} .btn-ghost{background:purple;color:white;}
+    .btn-attack{background:darkred;color:white;width:100%;}
+    .dragon{display:flex;flex-direction:column;align-items:center;margin:10px 0;}
+    .dragon-control{display:flex;align-items:center;gap:10px;}
+    .dragon-level-box{width:50px;text-align:center;font-size:18px;font-weight:bold;border:1px solid #ccc;border-radius:4px;background:#eee;padding:5px 0;}
+    @media(max-width:600px){.cube{width:28px;height:28px;font-size:12px;}button{width:100%;font-size:16px;}}
+  </style>
+</head>
+<body>
+<h1>Simulador de Clank!</h1>
+
+<div class="section">
+  <h2>Adicionar Clank</h2>
+  <div style="display:flex; flex-wrap:wrap; justify-content:space-between;">
+    <button class="btn-red" onclick="addClank('red')">+ Vermelho</button>
+    <button class="btn-blue" onclick="addClank('blue')">+ Azul</button>
+    <button class="btn-green" onclick="addClank('green')">+ Verde</button>
+    <button class="btn-yellow" onclick="addClank('yellow')">+ Amarelo</button>
+    <button class="btn-black" onclick="addClank('black')">+ Preto</button>
+    <button class="btn-ghost" onclick="addClank('ghost')">+ Fantasma</button>
+  </div>
+</div>
+
+<div class="section">
+  <h2>Área de Clank</h2>
+  <div id="clankArea" class="cubes"></div>
+  <small>Clique em um cubo para removê-lo</small>
+  <br/>
+  <button onclick="moveClankToBag()">Mover Clank para o Saco</button>
+</div>
+
+<div class="section">
+  <h2>Saco</h2>
+  <p>Total cubos no saco: <span id="bagCount">0</span></p>
+
+  <div class="dragon">
+    <label>Fúria do Dragão:</label>
+    <div class="dragon-control">
+      <button onclick="changeDragonLevel(-1)">−</button>
+      <div id="dragonBox" class="dragon-level-box">1</div>
+      <button onclick="changeDragonLevel(1)">+</button>
+    </div>
+    <div class="dragon-level">Nível 1 → Puxa <span id="drawCount">2</span> cubos</div>
+  </div>
+
+  <button class="btn-attack" onclick="attack()">⚔️ Ataque do Dragão</button>
+  <div id="bagContents" class="cubes"></div>
+</div>
+
+<div class="section">
+  <h2>Cubos Sorteados</h2>
+  <div id="drawnCubes" class="cubes"></div>
+</div>
+
+<script>
+let clankArea = [];
+let bag = [];
+let drawn = [];
+
+// DEBUG: true mostra os cubos no saco, false esconde
+let showDebug = false;
+
+const colorOrder = ["red","blue","green","yellow","black","ghost"];
+const colorLabels = {red:"R",blue:"B",green:"G",yellow:"Y",black:"N",ghost:"👻"};
+
+const dragonDraws = {1:2,2:2,3:3,4:3,5:4,6:4,7:5};
+let dragonLevel = 1;
+
+function updateDragonFury(){
+  let qtd = dragonDraws[dragonLevel];
+  document.getElementById("dragonBox").textContent = dragonLevel;
+  document.querySelector(".dragon-level").innerHTML =
+    `Nível ${dragonLevel} → Puxa <span id="drawCount">${qtd}</span> cubos`;
+}
+
+function changeDragonLevel(delta){
+  dragonLevel = Math.max(1,Math.min(7,dragonLevel+delta));
+  updateDragonFury();
+}
+
+function render(){
+  renderCubes("clankArea",clankArea,true);
+  renderCubes("drawnCubes",drawn,false);
+  document.getElementById("bagCount").textContent = bag.length;
+  if(showDebug) renderCubes("bagContents",bag,false);
+  else document.getElementById("bagContents").innerHTML = "";
+}
+
+function renderCubes(elementId,cubes,removable=false){
+  let el = document.getElementById(elementId);
+  el.innerHTML = "";
+  let sorted = [...cubes].sort((a,b)=>colorOrder.indexOf(a)-colorOrder.indexOf(b));
+  sorted.forEach((color,idx)=>{
+    let div = document.createElement("div");
+    div.className = `cube ${color}`;
+    div.textContent = colorLabels[color];
+    if(removable){
+      div.onclick=()=>{ removeFromArea(idx,sorted,cubes); };
+    }
+    el.appendChild(div);
+  });
+}
+
+function removeFromArea(idx,sorted,original){
+  let color = sorted[idx];
+  let i = original.indexOf(color);
+  if(i>-1) original.splice(i,1);
+  render();
+}
+
+function addClank(color){
+  clankArea.push(color);
+  render();
+}
+
+function moveClankToBag(){
+  bag = bag.concat(clankArea);
+  clankArea = [];
+  render();
+}
+
+function attack(){
+  moveClankToBag();
+  let drawCount = Math.min(dragonDraws[dragonLevel],bag.length);
+  drawn = [];
+  for(let i=0;i<drawCount;i++){
+    let idx = Math.floor(Math.random()*bag.length);
+    let cube = bag.splice(idx,1)[0];
+    drawn.push(cube);
+    if(cube==="black") bag.push("black");
+  }
+  render();
+}
+
+function initBag() {
+  bag = [];
+  for (let i = 0; i < 24; i++) {
+    bag.push("black");
+  }
+  render();
+}
+
+// Chama ao carregar a página
+initBag();
+
+updateDragonFury();
+render();
+</script>
+</body>
+</html>
